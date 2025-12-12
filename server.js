@@ -1,7 +1,46 @@
 import express, { json } from 'express';
+import mysql from 'mysql2/promise';
+import mongoose from 'mongoose';
 
 const app = express();
 const PORT = 3000;
+
+const pool = mysql.createPool({
+    host: 'localhost',
+    user: 'root',
+    database: 'mydb',
+    password: 'Mysqldbpass/'
+});
+
+mongoose.connect('mongodb://localhost:27017/mydb');
+const LogSchema = new mongoose.Schema({
+    action: String,
+    timestamp: Date
+});
+const LogModel = mongoose.model('Log', LogSchema);
+
+app.post('/log', async (req, res) => {
+    try {
+        // Create data baru (DML Insert versi Mongo)
+        await LogModel.create({ 
+            action: 'User Login', 
+            timestamp: new Date() 
+        });
+        res.send('Log saved');
+    } catch (err) {
+        res.status(500).send('Error saving log');
+    }
+});
+
+app.get('/users', async (req, res) => {
+    try {
+        const [rows] = await pool.query('SELECT * FROM users');
+        res.json({data : rows});
+    } catch (error) {
+        res.status(500).json({error: error.message})
+    }
+})
+
 
 //Route Home
 app.get('/', (req, res) => {
